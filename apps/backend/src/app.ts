@@ -3,6 +3,10 @@ import cors from "cors"; // Import the CORS middleware to handle Cross-Origin Re
 import helmet from "helmet";
 import cookieParser from "cookie-parser"; // Import the cookie-parser middleware to parse cookies
 import rateLimit from "express-rate-limit";
+import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { errorMiddleware } from "./middleware/error.middleware.js";
+import { env } from "./config/env.js";
+import { AppError } from "./shared/errors/app-error.js";
 
 const app = express();
 
@@ -37,7 +41,8 @@ const globalRateLimiter = rateLimit({
 
 app.use(globalRateLimiter);
 
-app.get("/api/v1/health", (_req, res) => {
+// routes first
+app.get(`${env.API}/health`, (_req, res) => {
   return res.status(200).json({
     success: true,
     data: {
@@ -46,5 +51,16 @@ app.get("/api/v1/health", (_req, res) => {
     },
   });
 });
+
+// Temporary Test Error Middleware
+app.get(`${env.API}/test-error`, () => {
+  throw new AppError("BAD_REQUEST", "This is a test error", 400);
+});
+
+// 404 must come after all routes
+app.use(notFoundMiddleware);
+
+// error handler must be last
+app.use(errorMiddleware);
 
 export default app;
